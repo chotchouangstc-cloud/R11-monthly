@@ -1,0 +1,834 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>M-Flow Multi-Section Report System</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Sarabun:wght@300;400;500;600;700&display=swap');
+        
+        body {
+            font-family: 'Sarabun', sans-serif;
+            background-color: #f1f5f9;
+            color: #334155;
+        }
+
+        .header-title {
+            font-size: 1.5rem;
+            font-weight: 700;
+            color: #1e293b;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+
+        .highlight-mflow {
+            background: linear-gradient(135deg, #2563eb 0%, #1d4ed8 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            font-size: 2rem;
+            font-weight: 800;
+        }
+
+        /* --- New Premium Modal System --- */
+        #confirmModal {
+            display: none;
+            position: fixed;
+            inset: 0;
+            background: rgba(15, 23, 42, 0.4);
+            backdrop-filter: blur(8px);
+            z-index: 3000;
+            align-items: center;
+            justify-content: center;
+            opacity: 0;
+            transition: opacity 0.3s ease;
+        }
+
+        #confirmModal.active {
+            display: flex;
+            opacity: 1;
+        }
+
+        .modal-card {
+            background: white;
+            border-radius: 1.5rem;
+            width: 90%;
+            max-width: 420px;
+            padding: 2rem;
+            transform: scale(0.9) translateY(20px);
+            transition: all 0.4s cubic-bezier(0.34, 1.56, 0.64, 1);
+            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.25);
+            text-align: center;
+        }
+
+        #confirmModal.active .modal-card {
+            transform: scale(1) translateY(0);
+        }
+
+        .icon-circle {
+            width: 80px;
+            height: 80px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin: 0 auto 1.5rem;
+            position: relative;
+        }
+
+        .pulse-ring {
+            position: absolute;
+            inset: 0;
+            border-radius: 50%;
+            animation: pulse-ring 1.5s infinite;
+        }
+
+        @keyframes pulse-ring {
+            0% { transform: scale(0.8); opacity: 0.5; }
+            100% { transform: scale(1.6); opacity: 0; }
+        }
+
+        @keyframes shake {
+            0%, 100% { transform: translateX(0); }
+            20% { transform: translateX(-6px); }
+            40% { transform: translateX(6px); }
+            60% { transform: translateX(-3px); }
+            80% { transform: translateX(3px); }
+        }
+
+        .shake-effect { animation: shake 0.5s ease-in-out; }
+
+        /* --- End Modal Styles --- */
+
+        .table-wrapper {
+            background: white;
+            border-radius: 8px;
+            box-shadow: 0 4px 6px -1px rgb(0 0 0 / 0.1);
+            margin-bottom: 2rem;
+            overflow-x: auto;
+            position: relative;
+        }
+
+        .action-btn-container {
+            position: absolute;
+            top: 10px;
+            right: 10px;
+            z-index: 20;
+            display: flex;
+            gap: 8px;
+        }
+
+        .clear-table-btn {
+            background: #ef4444;
+            color: white;
+            padding: 6px 10px;
+            border-radius: 6px;
+            font-size: 11px;
+            font-weight: bold;
+            cursor: pointer;
+            opacity: 0.6;
+            transition: opacity 0.2s;
+        }
+        .clear-table-btn:hover { opacity: 1; }
+
+        .copy-table-btn {
+            background: #4f46e5;
+            color: white;
+            padding: 6px 12px;
+            border-radius: 6px;
+            font-size: 12px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.2s;
+            display: flex;
+            align-items: center;
+            gap: 4px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
+        .copy-table-btn:hover { 
+            background: #4338ca;
+            transform: translateY(-1px);
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 10px;
+            table-layout: fixed;
+        }
+
+        th, td {
+            border: 1px solid #cbd5e1;
+            text-align: center;
+            vertical-align: middle;
+            padding: 4px 2px;
+            min-height: 28px;
+        }
+
+        th {
+            background-color: #f8fafc;
+            font-weight: 600;
+            line-height: 1.2;
+        }
+
+        .bg-section-header {
+            background-color: #e2e8f0;
+            font-weight: 700;
+            font-size: 14px;
+            height: 44px;
+            text-align: center !important;
+        }
+
+        .bg-sub-header { background-color: #f1f5f9; }
+        .bg-total { background-color: #f8fafc; font-weight: bold; }
+
+        input {
+            width: 100%;
+            border: none;
+            outline: none;
+            text-align: center;
+            background: transparent;
+            padding: 4px 0;
+            transition: all 0.2s;
+        }
+
+        .sticky-col {
+            position: sticky;
+            left: 0;
+            background: white;
+            z-index: 10;
+            width: 130px !important;
+            text-align: left !important;
+            padding-left: 8px !important;
+            border-right: 2px solid #cbd5e1;
+        }
+
+        .display-val { display: none; font-weight: 600; color: #1e293b; }
+        .summary-mode .display-val { display: inline-block; }
+        .summary-mode input { display: none !important; }
+
+        .summary-mode .validation-note, 
+        .summary-mode .clear-table-btn { display: none !important; }
+        .audit-mode .copy-table-btn { display: none !important; }
+
+        .audit-mode .valid-success-bg { background-color: #dcfce7 !important; }
+        .audit-mode .valid-success-text { color: #15803d !important; font-weight: 700 !important; }
+        
+        @keyframes pulse-red-alert {
+            0% { background-color: #fee2e2; }
+            50% { background-color: #fca5a5; }
+            100% { background-color: #fee2e2; }
+        }
+        .audit-mode .valid-error-bg {
+            animation: pulse-red-alert 0.8s infinite ease-in-out !important;
+            border: 2px solid #ef4444 !important;
+        }
+        .audit-mode .valid-error-text { color: #b91c1c !important; font-weight: 800 !important; }
+
+        .validation-note {
+            font-size: 10px;
+            display: block;
+            margin-top: 2px;
+            line-height: 1.1;
+        }
+
+        .tab-btn {
+            padding: 0.75rem 2rem;
+            font-weight: 700;
+            border-bottom: 4px solid transparent;
+            transition: all 0.3s;
+            color: #64748b;
+        }
+        .tab-btn.active {
+            color: #2563eb;
+            border-bottom-color: #2563eb;
+            background-color: #eff6ff;
+        }
+
+        .toast {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            padding: 12px 24px;
+            background: #1e293b;
+            color: white;
+            border-radius: 8px;
+            box-shadow: 0 10px 15px -3px rgba(0,0,0,0.3);
+            display: none;
+            z-index: 1000;
+            animation: slideIn 0.3s ease-out;
+            font-weight: bold;
+        }
+
+        /* Custom Simple Alert Modal (Existing) */
+        #alertModal {
+            display: none;
+            position: fixed;
+            inset: 0;
+            background: rgba(0,0,0,0.5);
+            z-index: 2000;
+            align-items: center;
+            justify-content: center;
+        }
+
+        @keyframes slideIn {
+            from { transform: translateY(-100%); opacity: 0; }
+            to { transform: translateY(0); opacity: 1; }
+        }
+
+        @media print {
+            .no-print { display: none; }
+            body { background: white; padding: 0; }
+        }
+    </style>
+</head>
+<body class="p-4 md:p-8 audit-mode" id="mainBody">
+
+    <!-- New Premium Confirm Modal -->
+    <div id="confirmModal">
+        <div class="modal-card" id="modalCard">
+            <div id="modalIconContainer" class="icon-circle">
+                <div id="modalPulse" class="pulse-ring"></div>
+                <div id="modalIconInner"></div>
+            </div>
+            <h3 id="modalTitle" class="text-2xl font-bold text-slate-800 mb-2"></h3>
+            <p id="modalMessage" class="text-slate-500 mb-8 leading-relaxed"></p>
+            <div class="flex gap-3">
+                <button onclick="closeConfirmModal()" class="flex-1 py-3 bg-slate-100 text-slate-600 rounded-xl font-bold hover:bg-slate-200 transition">ยกเลิก</button>
+                <button id="modalConfirmAction" class="flex-1 py-3 text-white rounded-xl font-bold shadow-lg transition transform active:scale-95"></button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Error Alert Modal (Already there) -->
+    <div id="alertModal">
+        <div class="bg-white rounded-xl shadow-2xl p-6 max-w-sm w-full mx-4 text-center">
+            <div class="mb-4 text-red-500">
+                <svg class="w-16 h-16 mx-auto" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"></path>
+                </svg>
+            </div>
+            <h3 class="text-xl font-bold text-slate-800 mb-2">ไม่สามารถบันทึกได้</h3>
+            <p id="alertMessage" class="text-slate-600 mb-6">พบข้อมูลไม่ถูกต้อง (ช่องสีแดง) กรุณาตรวจสอบและแก้ไขข้อมูลให้สัมพันธ์กันก่อนบันทึก</p>
+            <button onclick="closeAlert()" class="w-full bg-slate-800 text-white py-2 rounded-lg font-bold hover:bg-slate-700 transition">รับทราบ</button>
+        </div>
+    </div>
+
+    <div id="toast" class="toast">✔️ คัดลอกแล้ว</div>
+
+    <div class="max-w-[1900px] mx-auto">
+        <header class="mb-6 text-center no-print">
+            <h1 class="header-title">
+                ระบบจัดการรายงาน <span class="highlight-mflow">M-Flow R11</span>
+            </h1>
+
+            <div class="flex justify-center mt-6 border-b-2 border-slate-200">
+                <button onclick="switchMode('audit')" id="tab-audit" class="tab-btn active">🔍 หน้าตรวจสอบ (Audit)</button>
+                <button onclick="switchMode('summary')" id="tab-summary" class="tab-btn">📊 หน้าสรุปผลรวม (Summary)</button>
+            </div>
+            
+            <div class="mt-6 flex flex-wrap justify-center gap-3">
+                <button id="mainSaveBtn" onclick="sendToSummary()" class="px-6 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 shadow-lg font-bold text-sm">➕ บันทึกและบวกยอดเข้าหน้าสรุป</button>
+                <button onclick="openPremiumConfirm('current')" class="px-4 py-2 bg-white border border-slate-300 text-slate-600 rounded-lg hover:bg-slate-50 text-sm font-semibold">🧹 ล้างข้อมูลหน้าปัจจุบัน</button>
+                <button onclick="openPremiumConfirm('all')" class="px-4 py-2 bg-red-50 text-red-600 border border-red-200 rounded-lg hover:bg-red-100 text-sm font-semibold">🚨 ล้างข้อมูลทั้งหมด</button>
+            </div>
+        </header>
+
+        <main id="mainContent">
+            <!-- Table 1 -->
+            <div class="table-wrapper">
+                <div class="action-btn-container no-print">
+                    <button class="copy-table-btn" onclick="copyTableData('table1')">คัดลอกลงล็อค (A-U)</button>
+                    <button class="clear-table-btn" onclick="openPremiumConfirm('table1')">🗑️ ล้างตารางนี้</button>
+                </div>
+                <table id="table1">
+                    <thead>
+                        <tr><th colspan="8" class="bg-section-header" id="t1-title">ตารางที่ 1: ตรวจสอบยอดเงินและรายการ</th></tr>
+                        <tr class="bg-sub-header">
+                            <th class="w-40">รายการสรุป</th><th>จำนวนรายการ</th><th>จำนวนใบแจ้งหนี้</th><th>ค่าผ่านทาง</th>
+                            <th>ค่าเสียหาย 2 เท่า</th><th>ค่าปรับ 10 เท่า</th><th>ค่าปรับ 200 บาท</th><th>ยอดรวม</th>
+                        </tr>
+                    </thead>
+                    <tbody id="summaryBody">
+                        <tr class="summary-row" data-type="m">
+                            <td class="font-bold bg-slate-50 text-left px-4 text-[12px]">สมาชิก</td>
+                            <td><input type="text" data-key="m_qty" oninput="calculate()" onpaste="handlePaste(event)"><span class="display-val">0</span><span class="validation-note"></span></td>
+                            <td><input type="text" data-key="m_inv" oninput="calculate()" onpaste="handlePaste(event)"><span class="display-val">0</span></td>
+                            <td><input type="text" data-key="m_toll" oninput="calculate()" onpaste="handlePaste(event)"><span class="display-val">0</span><span class="validation-note"></span></td>
+                            <td><input type="text" data-key="m_dam" oninput="calculate()" onpaste="handlePaste(event)"><span class="display-val">0</span></td>
+                            <td><input type="text" data-key="m_f10" oninput="calculate()" onpaste="handlePaste(event)"><span class="display-val">0</span></td>
+                            <td><input type="text" data-key="m_f200" oninput="calculate()" onpaste="handlePaste(event)"><span class="display-val">0</span></td>
+                            <td><input type="text" data-key="m_total" class="font-bold" oninput="calculate()" onpaste="handlePaste(event)"><span class="display-val">0</span><span class="validation-note"></span></td>
+                        </tr>
+                        <tr class="summary-row" data-type="nm">
+                            <td class="font-bold bg-slate-50 text-left px-4 text-[12px]">ไม่ใช่สมาชิก</td>
+                            <td><input type="text" data-key="nm_qty" oninput="calculate()" onpaste="handlePaste(event)"><span class="display-val">0</span><span class="validation-note"></span></td>
+                            <td><input type="text" data-key="nm_inv" oninput="calculate()" onpaste="handlePaste(event)"><span class="display-val">0</span></td>
+                            <td><input type="text" data-key="nm_toll" oninput="calculate()" onpaste="handlePaste(event)"><span class="display-val">0</span><span class="validation-note"></span></td>
+                            <td><input type="text" data-key="nm_dam" oninput="calculate()" onpaste="handlePaste(event)"><span class="display-val">0</span></td>
+                            <td><input type="text" data-key="nm_f10" oninput="calculate()" onpaste="handlePaste(event)"><span class="display-val">0</span></td>
+                            <td><input type="text" data-key="nm_f200" oninput="calculate()" onpaste="handlePaste(event)"><span class="display-val">0</span></td>
+                            <td><input type="text" data-key="nm_total" class="font-bold" oninput="calculate()" onpaste="handlePaste(event)"><span class="display-val">0</span><span class="validation-note"></span></td>
+                        </tr>
+                        <tr class="bg-total footer-row">
+                            <td class="text-left px-4 text-[12px]">รวม</td>
+                            <td><input type="text" oninput="calculate()" onpaste="handlePaste(event)"><span class="display-val">0</span><span class="validation-note"></span></td>
+                            <td><input type="text" oninput="calculate()" onpaste="handlePaste(event)"><span class="display-val">0</span><span class="validation-note"></span></td>
+                            <td><input type="text" oninput="calculate()" onpaste="handlePaste(event)"><span class="display-val">0</span><span class="validation-note"></span></td>
+                            <td><input type="text" oninput="calculate()" onpaste="handlePaste(event)"><span class="display-val">0</span><span class="validation-note"></span></td>
+                            <td><input type="text" oninput="calculate()" onpaste="handlePaste(event)"><span class="display-val">0</span><span class="validation-note"></span></td>
+                            <td><input type="text" oninput="calculate()" onpaste="handlePaste(event)"><span class="display-val">0</span><span class="validation-note"></span></td>
+                            <td><input type="text" oninput="calculate()" onpaste="handlePaste(event)"><span class="display-val">0</span><span class="validation-note"></span></td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+            <div id="dataTablesContainer"></div>
+        </main>
+    </div>
+
+    <script>
+        let currentMode = 'audit';
+        let auditData = { summary: {}, tables: {} };
+        let totalData = { summary: {}, tables: {} };
+
+        const sections = [
+            { id: "success", title: "ตารางที่ 2: ชำระเงินสำเร็จ", rows: ["Counter Service", "Mobile Banking", "บัญชีบัตร Easy Pass", "บัญชีบัตร M-PASS", "บัญชีออมทรัพย์", "บัตรเครดิต/เดบิต"] },
+            { id: "failed", title: "ตารางที่ 3: ชำระเงินไม่สำเร็จ", rows: ["บัญชีบัตร Easy Pass", "บัญชีบัตร M-PASS", "บัญชีออมทรัพย์", "บัตรเครดิต/เดบิต"] },
+            { id: "pending", title: "ตารางที่ 4: รอดำเนินการชำระ", rows: ["บัญชีบัตร Easy Pass", "บัญชีออมทรัพย์", "บัตรเครดิต/เดบิต", "ยังไม่ระบุช่องทาง", "รายการโต้แย้งที่ไม่ได้ชำระ"] },
+            { id: "processing", title: "ตารางที่ 5: ระหว่างดำเนินการชำระ", rows: ["ยอดรวมทุกช่องทาง"] }
+        ];
+
+        // --- Premium Modal Logic ---
+        function openPremiumConfirm(target) {
+            const modal = document.getElementById('confirmModal');
+            const card = document.getElementById('modalCard');
+            const iconContainer = document.getElementById('modalIconContainer');
+            const iconInner = document.getElementById('modalIconInner');
+            const pulse = document.getElementById('modalPulse');
+            const title = document.getElementById('modalTitle');
+            const msg = document.getElementById('modalMessage');
+            const confirmBtn = document.getElementById('modalConfirmAction');
+
+            // Reset shake
+            card.classList.remove('shake-effect');
+
+            let config = {
+                title: 'ยืนยันการดำเนินการ',
+                message: 'คุณแน่ใจหรือไม่ที่จะล้างข้อมูลนี้?',
+                confirmText: 'ตกลง',
+                type: 'warning',
+                action: () => {}
+            };
+
+            if (target === 'all') {
+                config = {
+                    title: 'ล้างข้อมูลทั้งหมด?',
+                    message: 'ข้อมูลทั้งในหน้า Audit และ Summary จะถูกลบถาวร ไม่สามารถย้อนกลับได้!',
+                    confirmText: 'ล้างข้อมูลทั้งหมด',
+                    type: 'danger',
+                    action: () => {
+                        auditData = {summary:{}, tables:{}}; 
+                        totalData = {summary:{}, tables:{}}; 
+                        document.querySelectorAll('input').forEach(i => i.value = ''); 
+                        calculate();
+                        showToast("🚨 ล้างข้อมูลทั้งหมดเรียบร้อย");
+                    }
+                };
+                card.classList.add('shake-effect');
+            } else if (target === 'current') {
+                config = {
+                    title: 'ล้างหน้าปัจจุบัน?',
+                    message: 'ข้อมูลที่คุณกรอกในหน้านี้จะหายไปทั้งหมด',
+                    confirmText: 'ล้างข้อมูล',
+                    type: 'warning',
+                    action: () => {
+                        document.querySelectorAll('input').forEach(i => i.value = ''); 
+                        calculate();
+                        showToast("🧹 ล้างข้อมูลหน้าปัจจุบันแล้ว");
+                    }
+                };
+            } else {
+                // Specific table by ID
+                config = {
+                    title: 'ล้างข้อมูลตารางนี้?',
+                    message: 'ข้อมูลในตารางที่เลือกจะถูกรีเซ็ตเป็นค่าว่าง',
+                    confirmText: 'ล้างตาราง',
+                    type: 'warning',
+                    action: () => {
+                        const targetEl = document.getElementById(target);
+                        if (targetEl) {
+                            targetEl.querySelectorAll('input').forEach(i => i.value = ''); 
+                            calculate();
+                            showToast("🗑️ ล้างตารางเรียบร้อย");
+                        }
+                    }
+                };
+            }
+
+            // Set UI Theme
+            if (config.type === 'danger') {
+                iconContainer.className = "icon-circle bg-red-100 text-red-600";
+                pulse.className = "pulse-ring bg-red-400";
+                confirmBtn.className = "flex-1 py-3 bg-gradient-to-r from-red-500 to-red-700 text-white rounded-xl font-bold shadow-lg hover:brightness-110 transition";
+                iconInner.innerHTML = `<svg class="w-10 h-10" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path></svg>`;
+            } else {
+                iconContainer.className = "icon-circle bg-amber-100 text-amber-600";
+                pulse.className = "pulse-ring bg-amber-400";
+                confirmBtn.className = "flex-1 py-3 bg-gradient-to-r from-amber-500 to-orange-600 text-white rounded-xl font-bold shadow-lg hover:brightness-110 transition";
+                iconInner.innerHTML = `<svg class="w-10 h-10" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"></path></svg>`;
+            }
+
+            title.innerText = config.title;
+            msg.innerText = config.message;
+            confirmBtn.innerText = config.confirmText;
+            confirmBtn.onclick = () => {
+                config.action();
+                closeConfirmModal();
+            };
+
+            modal.classList.add('active');
+        }
+
+        function closeConfirmModal() {
+            document.getElementById('confirmModal').classList.remove('active');
+        }
+
+        // --- Rest of the logic ---
+        function parse(val) {
+            if (!val) return 0;
+            const n = parseFloat(String(val).replace(/,/g, ''));
+            return isNaN(n) ? 0 : n;
+        }
+
+        // Helper to format with commas for display
+        function formatNumber(val) {
+            const n = parse(val);
+            return n.toLocaleString('en-US');
+        }
+
+        function handlePaste(event) {
+            const clipboardData = event.clipboardData || window.clipboardData;
+            const pastedData = clipboardData.getData('text');
+            
+            if (pastedData.includes('\t') || pastedData.includes('\n')) {
+                event.preventDefault();
+                const currentRow = event.target.closest('tr');
+                const tbody = currentRow.parentElement;
+                const rowsInTbody = Array.from(tbody.querySelectorAll('tr'));
+                const startRowIdx = rowsInTbody.indexOf(currentRow);
+                
+                const currentInputs = Array.from(currentRow.querySelectorAll('input'));
+                const startColIdx = currentInputs.indexOf(event.target);
+                
+                const rawRows = pastedData.trim().split(/\r?\n/);
+                
+                rawRows.forEach((rowData, rOffset) => {
+                    const targetRow = rowsInTbody[startRowIdx + rOffset];
+                    if (!targetRow) return;
+
+                    const targetInputs = Array.from(targetRow.querySelectorAll('input'));
+                    const pastedCols = rowData.split('\t');
+                    
+                    let inputIdx = startColIdx;
+                    
+                    pastedCols.forEach(cellText => {
+                        const trimmed = cellText.trim();
+                        if (trimmed === "") return; 
+
+                        while (inputIdx < targetInputs.length) {
+                            const inp = targetInputs[inputIdx];
+                            if (inp && !inp.readOnly && !inp.disabled) {
+                                inp.value = trimmed;
+                                inputIdx++;
+                                break; 
+                            }
+                            inputIdx++;
+                        }
+                    });
+                });
+                calculate();
+            }
+        }
+
+        function showAlert() {
+            document.getElementById('alertModal').style.display = 'flex';
+        }
+
+        function closeAlert() {
+            document.getElementById('alertModal').style.display = 'none';
+        }
+
+        function calculate() {
+            let mTotalQty = 0, nmTotalQty = 0, mTotalAmt = 0, nmTotalAmt = 0;
+            sections.forEach(s => {
+                const table = document.getElementById(`table-${s.id}`);
+                if (!table) return;
+                const rows = table.querySelectorAll('.data-row');
+                const footerRows = table.querySelectorAll('.footer-row td');
+                let colSums = new Array(22).fill(0);
+                
+                rows.forEach(row => {
+                    const mCells = row.querySelectorAll('.m-cell');
+                    const nmCells = row.querySelectorAll('.nm-cell');
+                    const m = calcGrp(mCells);
+                    const nm = calcGrp(nmCells);
+                    
+                    if (currentMode === 'audit') {
+                        updateUI(row.querySelector('.m-qty'), m.qty);
+                        updateUI(row.querySelector('.m-amt'), m.amt);
+                        updateUI(row.querySelector('.nm-qty'), nm.qty);
+                        updateUI(row.querySelector('.nm-amt'), nm.amt);
+                        updateUI(row.querySelector('.g-qty'), m.qty + nm.qty);
+                        updateUI(row.querySelector('.g-amt'), m.amt + nm.amt);
+                    }
+                    
+                    row.querySelectorAll('td').forEach(td => {
+                        const inp = td.querySelector('input');
+                        const span = td.querySelector('.display-val');
+                        if (inp && span) span.innerText = formatNumber(inp.value);
+                    });
+
+                    mTotalQty += m.qty; nmTotalQty += nm.qty;
+                    mTotalAmt += m.amt; nmTotalAmt += nm.amt;
+                    row.querySelectorAll('input').forEach((inp, idx) => colSums[idx] += parse(inp.value));
+                });
+
+                footerRows.forEach((td, idx) => {
+                    if (idx === 0) return;
+                    const inp = td.querySelector('input');
+                    const span = td.querySelector('.display-val');
+                    if (currentMode === 'audit') {
+                        updateUI(inp, colSums[idx-1]);
+                    } else if (inp) {
+                        inp.value = colSums[idx-1].toString();
+                        if (span) span.innerText = formatNumber(colSums[idx-1]);
+                    }
+                });
+            });
+
+            const mRow = document.querySelector('[data-type="m"]');
+            const nmRow = document.querySelector('[data-type="nm"]');
+            if (currentMode === 'audit') {
+                updateUI(mRow.querySelector('[data-key="m_qty"]'), mTotalQty);
+                updateUI(mRow.querySelector('[data-key="m_toll"]'), mTotalAmt);
+                updateUI(nmRow.querySelector('[data-key="nm_qty"]'), nmTotalQty);
+                updateUI(nmRow.querySelector('[data-key="nm_toll"]'), nmTotalAmt);
+            }
+
+            let t1Cols = new Array(7).fill(0);
+            [mRow, nmRow].forEach(row => {
+                if (currentMode === 'audit') {
+                    let sum = 0;
+                    row.querySelectorAll('input:not([data-key*="total"]):not([data-key*="qty"]):not([data-key*="inv"])').forEach(i => sum += parse(i.value));
+                    updateUI(row.querySelector('[data-key*="total"]'), sum);
+                }
+                row.querySelectorAll('td').forEach((td, idx) => {
+                    const inp = td.querySelector('input');
+                    if (inp) {
+                        t1Cols[idx-1] += parse(inp.value);
+                        const span = td.querySelector('.display-val');
+                        if (span) span.innerText = formatNumber(inp.value);
+                    }
+                });
+            });
+
+            const fRow = document.querySelector('#summaryBody .footer-row');
+            fRow.querySelectorAll('td').forEach((td, idx) => {
+                if (idx === 0) return;
+                const inp = td.querySelector('input');
+                const span = td.querySelector('.display-val');
+                if (currentMode === 'audit') updateUI(inp, t1Cols[idx-1]);
+                else if (inp) {
+                    inp.value = t1Cols[idx-1].toString();
+                    if (span) span.innerText = formatNumber(t1Cols[idx-1]);
+                }
+            });
+        }
+
+        function calcGrp(cells) {
+            let qty = 0, amt = 0;
+            cells.forEach((c, i) => {
+                const v = parse(c.value);
+                qty += v;
+                const type = i % 4;
+                if (type === 0) amt += v * 30;
+                else if (type === 1) amt += v * 50;
+                else if (type === 2) amt += v * 70;
+            });
+            return { qty, amt };
+        }
+
+        function updateUI(input, target) {
+            if (!input) return;
+            const parent = input.parentElement;
+            const note = parent.querySelector('.validation-note');
+            const span = parent.querySelector('.display-val');
+            const val = parse(input.value);
+            
+            parent.classList.remove('valid-success-bg', 'valid-error-bg');
+            input.classList.remove('valid-success-text', 'valid-error-text');
+            if (span) span.innerText = formatNumber(val);
+
+            if (val > 0 && Math.abs(val - target) < 0.1) {
+                parent.classList.add('valid-success-bg');
+                input.classList.add('valid-success-text');
+                if (note) { note.innerText = `(✓)`; note.className = 'validation-note text-green-600 font-bold'; }
+            } else if (val > 0 && Math.abs(val - target) >= 0.1) {
+                parent.classList.add('valid-error-bg');
+                input.classList.add('valid-error-text');
+                if (note) { note.innerText = `(! ${formatNumber(target)})`; note.className = 'validation-note text-red-600 font-bold'; }
+            } else if (target > 0) {
+                if (note) { note.innerText = `(ควรเป็น ${formatNumber(target)})`; note.className = 'validation-note text-slate-400'; }
+            } else if (note) note.innerText = '';
+        }
+
+        function renderTables() {
+            const container = document.getElementById('dataTablesContainer');
+            container.innerHTML = sections.map(s => `
+                <div class="table-wrapper">
+                    <div class="action-btn-container no-print">
+                        <button class="copy-table-btn" onclick="copyTableData('table-${s.id}')">คัดลอกลงล็อค (B-AI)</button>
+                        <button class="clear-table-btn" onclick="openPremiumConfirm('table-${s.id}')">🗑️ ล้างตารางนี้</button>
+                    </div>
+                    <table id="table-${s.id}">
+                        <thead>
+                            <tr><th colspan="23" class="bg-section-header">${s.title}</th></tr>
+                            <tr class="bg-sub-header">
+                                <th rowspan="3" class="sticky-col">ช่องทางการชำระ</th>
+                                <th colspan="14">สมาชิก</th><th colspan="6">ไม่ใช่สมาชิก</th>
+                                <th rowspan="3" class="w-16">รายการรวม</th><th rowspan="3" class="w-20">เงินรวม</th>
+                            </tr>
+                            <tr class="text-[9px]">
+                                <th colspan="4">ไทย</th><th colspan="4">ต่างชาติ</th><th colspan="4">นิติบุคคล</th>
+                                <th rowspan="2" class="w-12">รายการ</th><th rowspan="2" class="w-14">เงิน</th>
+                                <th colspan="4">ประเภทรถ</th><th rowspan="2" class="w-12">รายการ</th><th rowspan="2" class="w-14">เงิน</th>
+                            </tr>
+                            <tr class="text-[8px] bg-slate-50">${'<th>C1</th><th>C2</th><th>C3</th><th>C4</th>'.repeat(4)}</tr>
+                        </thead>
+                        <tbody>
+                            ${s.rows.map(r => `
+                                <tr class="data-row">
+                                    <td class="sticky-col font-medium text-[11px]">${r}</td>
+                                    ${Array(12).fill('<td><input type="text" class="m-cell" oninput="calculate()" onpaste="handlePaste(event)"><span class="display-val">0</span></td>').join('')}
+                                    <td><input type="text" class="m-qty bg-amber-50" oninput="calculate()" onpaste="handlePaste(event)"><span class="display-val">0</span><span class="validation-note"></span></td>
+                                    <td><input type="text" class="m-amt bg-amber-50" oninput="calculate()" onpaste="handlePaste(event)"><span class="display-val">0</span><span class="validation-note"></span></td>
+                                    ${Array(4).fill('<td><input type="text" class="nm-cell" oninput="calculate()" onpaste="handlePaste(event)"><span class="display-val">0</span></td>').join('')}
+                                    <td><input type="text" class="nm-qty bg-amber-50" oninput="calculate()" onpaste="handlePaste(event)"><span class="display-val">0</span><span class="validation-note"></span></td>
+                                    <td><input type="text" class="nm-amt bg-amber-50" oninput="calculate()" onpaste="handlePaste(event)"><span class="display-val">0</span><span class="validation-note"></span></td>
+                                    <td><input type="text" class="g-qty bg-blue-50 font-bold" oninput="calculate()" onpaste="handlePaste(event)"><span class="display-val">0</span></td>
+                                    <td><input type="text" class="g-amt bg-blue-50 font-bold" oninput="calculate()" onpaste="handlePaste(event)"><span class="display-val">0</span></td>
+                                </tr>
+                            `).join('')}
+                            <tr class="bg-total footer-row"><td class="sticky-col">รวม</td>${Array(22).fill('<td><input type="text" oninput="calculate()" onpaste="handlePaste(event)"><span class="display-val">0</span><span class="validation-note"></span></td>').join('')}</tr>
+                        </tbody>
+                    </table>
+                </div>
+            `).join('');
+        }
+
+        function copyTableData(tableId) {
+            const table = document.getElementById(tableId);
+            const tbody = table.querySelector('tbody');
+            const rows = Array.from(tbody.querySelectorAll('tr'));
+            let clipboardString = "";
+
+            if (tableId === 'table1') {
+                clipboardString = rows.map(row => {
+                    const v = Array.from(row.querySelectorAll('input')).map(i => i.value || "0");
+                    return v[0] + "\t\t\t" + v[1] + "\t\t\t" + v[2] + "\t\t\t\t" + v[3] + "\t\t\t" + v[4] + "\t\t\t\t" + v[5] + "\t\t\t" + v[6];
+                }).join("\n");
+            } else {
+                clipboardString = rows.map(row => {
+                    const v = Array.from(row.querySelectorAll('input')).map(i => i.value || "0");
+                    return v[0] + "\t" + v[1] + "\t" + v[2] + "\t\t" + v[3] + "\t" + v[4] + "\t\t" + v[5] + "\t" + v[6] + "\t\t\t" + v[7] + "\t" + v[8] + "\t\t" + v[9] + "\t" + v[10] + "\t\t\t" + v[11] + "\t" + v[12] + "\t\t" + v[13] + "\t" + v[14] + "\t\t\t" + v[15] + "\t\t" + v[16] + "\t\t" + v[17] + "\t\t" + v[18] + "\t\t" + v[19] + "\t" + v[20] + "\t" + v[21];
+                }).join("\n");
+            }
+            copyToClipboard(clipboardString);
+            showToast("📋 คัดลอกแล้ว");
+        }
+
+        function copyToClipboard(text) {
+            const el = document.createElement('textarea');
+            el.value = text;
+            document.body.appendChild(el);
+            el.select();
+            document.execCommand('copy');
+            document.body.removeChild(el);
+        }
+
+        function showToast(msg) {
+            const toast = document.getElementById('toast');
+            toast.innerText = msg;
+            toast.style.display = 'block';
+            setTimeout(() => { toast.style.display = 'none'; }, 2000);
+        }
+
+        function switchMode(mode) {
+            saveToState(currentMode);
+            currentMode = mode;
+            document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+            document.getElementById(`tab-${mode}`).classList.add('active');
+            document.getElementById('mainBody').className = `p-4 md:p-8 ${mode}-mode`;
+            if (mode === 'audit') loadFromState(auditData); else loadFromState(totalData);
+            calculate();
+        }
+
+        function saveToState(mode) {
+            const data = { summary: {}, tables: {} };
+            document.querySelectorAll('input[data-key]').forEach(i => data.summary[i.dataset.key] = i.value);
+            sections.forEach(s => {
+                const table = document.getElementById(`table-${s.id}`);
+                if (table) {
+                    data.tables[s.id] = Array.from(table.querySelectorAll('.data-row')).map(row => 
+                        Array.from(row.querySelectorAll('input')).map(i => i.value)
+                    );
+                }
+            });
+            if (mode === 'audit') auditData = data; else totalData = data;
+        }
+
+        function loadFromState(data) {
+            document.querySelectorAll('input').forEach(i => i.value = '');
+            Object.keys(data.summary || {}).forEach(k => {
+                const inp = document.querySelector(`input[data-key="${k}"]`);
+                if (inp) inp.value = data.summary[k];
+            });
+            Object.keys(data.tables || {}).forEach(sId => {
+                const rows = document.querySelectorAll(`#table-${sId} .data-row`);
+                data.tables[sId]?.forEach((rowVals, rIdx) => {
+                    const inputs = rows[rIdx]?.querySelectorAll('input');
+                    rowVals.forEach((v, vIdx) => { if (inputs && inputs[vIdx]) inputs[vIdx].value = v; });
+                });
+            });
+        }
+
+        function sendToSummary() {
+            const errorCells = document.querySelectorAll('.valid-error-bg');
+            if (errorCells.length > 0) {
+                showAlert();
+                return;
+            }
+
+            saveToState('audit');
+            Object.keys(auditData.summary).forEach(k => totalData.summary[k] = (parse(totalData.summary[k]) + parse(auditData.summary[k])).toString());
+            Object.keys(auditData.tables).forEach(tId => {
+                if (!totalData.tables[tId]) totalData.tables[tId] = auditData.tables[tId].map(r => r.map(() => "0"));
+                auditData.tables[tId].forEach((row, rIdx) => {
+                    row.forEach((val, cIdx) => {
+                        if (totalData.tables[tId][rIdx]) {
+                            totalData.tables[tId][rIdx][cIdx] = (parse(totalData.tables[tId][rIdx][cIdx]) + parse(val)).toString();
+                        }
+                    });
+                });
+            });
+            showToast("✔️ บันทึกเข้าหน้าสรุปแล้ว");
+        }
+
+        window.onload = () => { renderTables(); calculate(); };
+    </script>
+</body>
+</html>
